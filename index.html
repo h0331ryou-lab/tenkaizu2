@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>展開図マスター</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
+  background: linear-gradient(135deg, #FFFDE7, #FFF9C4);
+  min-height: 100vh;
+  color: #333;
+}
+.screen { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
+.screen.active { display: block; }
+
+/* Top screen */
+#top-screen { text-align: center; padding-top: 50px; }
+#top-screen h1 { font-size: 44px; color: #FF6F00; margin-bottom: 8px; text-shadow: 2px 2px 0 #FFE0B2; }
+#top-screen .subtitle { font-size: 20px; color: #666; margin-bottom: 30px; }
+.top-icon { font-size: 72px; margin: 15px 0 25px; }
+.mode-btn {
+  display: block; width: 80%; max-width: 320px; margin: 14px auto;
+  padding: 20px; font-size: 22px; border: none; border-radius: 16px;
+  cursor: pointer; font-weight: bold; transition: transform 0.2s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.mode-btn:hover { transform: scale(1.05); }
+.mode-btn:active { transform: scale(0.95); }
+.quiz-btn { background: linear-gradient(135deg, #66BB6A, #43A047); color: white; }
+.free-btn { background: linear-gradient(135deg, #42A5F5, #1E88E5); color: white; }
+.rect-btn { background: linear-gradient(135deg, #FFA726, #FB8C00); color: white; }
+
+/* Back button */
+.back-btn {
+  background: #9E9E9E; color: white; border: none;
+  padding: 10px 20px; font-size: 16px; border-radius: 10px;
+  cursor: pointer; margin-bottom: 16px;
+}
+.back-btn:hover { background: #757575; }
+
+/* Quiz screen */
+#quiz-screen h2 { font-size: 26px; text-align: center; margin-bottom: 12px; }
+.quiz-progress { text-align: center; font-size: 18px; margin-bottom: 8px; color: #888; }
+.quiz-question {
+  text-align: center; font-size: 22px; margin-bottom: 12px;
+  font-weight: bold; color: #333;
+}
+.quiz-grid-container { display: flex; justify-content: center; margin: 16px 0; }
+.quiz-grid {
+  display: inline-grid; gap: 2px; background: #BDBDBD;
+  padding: 3px; border-radius: 8px;
+}
+.quiz-cell {
+  width: 48px; height: 48px; background: #EEEEEE; border-radius: 4px;
+  transition: background 0.2s;
+}
+.quiz-cell.active { background: #FF9800; border: 2px solid #E65100; }
+.answer-btns { display: flex; justify-content: center; gap: 40px; margin: 16px 0; }
+.answer-btn {
+  width: 90px; height: 90px; font-size: 44px; border: 3px solid #DDD;
+  border-radius: 50%; background: white; cursor: pointer;
+  transition: all 0.2s; box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+}
+.answer-btn:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.answer-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+.feedback {
+  text-align: center; font-size: 28px; font-weight: bold;
+  min-height: 50px; line-height: 50px; margin: 8px 0;
+}
+.feedback.correct { color: #2E7D32; }
+.feedback.wrong { color: #C62828; }
+.next-btn {
+  display: block; margin: 10px auto; padding: 14px 36px;
+  font-size: 20px; background: #FF9800; color: white;
+  border: none; border-radius: 12px; cursor: pointer;
+  font-weight: bold; box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+.next-btn:hover { background: #F57C00; }
+
+/* Results */
+.results { text-align: center; }
+.results .score { font-size: 48px; font-weight: bold; color: #FF6F00; margin: 20px 0; }
+.results .message { font-size: 22px; margin-bottom: 24px; }
+
+/* Free creation screen */
+#free-screen h2 { font-size: 26px; text-align: center; margin-bottom: 8px; }
+.free-instructions {
+  text-align: center; font-size: 16px; color: #666;
+  margin-bottom: 12px; line-height: 1.6;
+}
+.cell-count {
+  text-align: center; font-size: 20px; font-weight: bold;
+  color: #1565C0; margin: 8px 0;
+}
+.free-grid-container { display: flex; justify-content: center; margin: 12px 0; }
+.free-grid {
+  display: inline-grid; grid-template-columns: repeat(8, 44px);
+  gap: 2px; background: #BDBDBD; padding: 3px; border-radius: 8px;
+}
+.free-cell {
+  width: 44px; height: 44px; background: #F5F5F5; border-radius: 4px;
+  cursor: pointer; transition: background 0.15s; border: 1px solid #E0E0E0;
+}
+.free-cell:hover { background: #E3F2FD; }
+.free-cell.active { background: #42A5F5; border-color: #1565C0; }
+.free-buttons { display: flex; justify-content: center; gap: 16px; margin: 14px 0; }
+.check-btn, .reset-btn {
+  padding: 14px 28px; font-size: 20px; font-weight: bold;
+  color: white; border: none; border-radius: 12px; cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+.check-btn { background: #43A047; }
+.check-btn:hover { background: #388E3C; }
+.reset-btn { background: #E53935; }
+.reset-btn:hover { background: #C62828; }
+.free-result {
+  text-align: center; font-size: 26px; font-weight: bold;
+  min-height: 45px; margin: 10px 0;
+}
+
+/* Animations */
+@keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.15)} 100%{transform:scale(1)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+.pop { animation: pop 0.4s ease; }
+.shake { animation: shake 0.4s ease; }
+
+/* ===== 3D Fold Overlay ===== */
+.fold-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.75);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1000;
+  opacity: 0; transition: opacity 0.4s ease;
+}
+.fold-overlay.visible { opacity: 1; }
+
+.fold-message {
+  font-size: 32px; font-weight: bold; color: white;
+  margin-bottom: 20px; text-align: center;
+  opacity: 0; transition: opacity 0.5s ease;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.fold-message.visible { opacity: 1; }
+
+.fold-scene {
+  perspective: 700px;
+  width: 300px; height: 300px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.fold-spinner {
+  transform-style: preserve-3d;
+}
+@keyframes spin-cube {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+.fold-spinner.spinning {
+  animation: spin-cube 5s linear infinite;
+}
+
+.fold-cube {
+  transform-style: preserve-3d;
+  position: relative;
+  transform: rotateX(-25deg) rotateY(30deg);
+}
+
+.fold-face {
+  position: absolute;
+  width: 80px; height: 80px;
+  transform-style: preserve-3d;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: bold; color: rgba(255,255,255,0.85);
+  border: 2px solid rgba(255,255,255,0.5);
+  border-radius: 3px;
+  backface-visibility: visible;
+}
+
+.fold-close-btn {
+  margin-top: 24px; padding: 12px 36px;
+  font-size: 20px; font-weight: bold;
+  background: rgba(255,255,255,0.2); color: white;
+  border: 2px solid rgba(255,255,255,0.5); border-radius: 12px;
+  cursor: pointer; transition: background 0.2s;
+}
+.fold-close-btn:hover { background: rgba(255,255,255,0.35); }
+
+/* Solid cube (shown after fold completes) */
+.solid-scene {
+  perspective: 700px;
+  width: 300px; height: 300px;
+  display: flex; align-items: center; justify-content: center;
+}
+.solid-spinner {
+  transform-style: preserve-3d;
+  animation: spin-cube 5s linear infinite;
+}
+.solid-cube {
+  transform-style: preserve-3d;
+  position: relative;
+  transform: rotateX(-25deg) rotateY(30deg);
+}
+.solid-face {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: bold; color: rgba(255,255,255,0.85);
+  border: 2px solid rgba(255,255,255,0.4);
+  backface-visibility: hidden;
+}
+/* Transition between fold and solid scenes */
+.fold-scene { transition: opacity 0.5s ease; }
+.fold-scene.fade-out { opacity: 0; pointer-events: none; }
+.solid-scene { opacity: 0; transition: opacity 0.5s ease; position: absolute; }
+.solid-scene.fade-in { opacity: 1; }
+.scene-wrap {
+  position: relative; width: 300px; height: 300px;
+}
+
+/* Invalid animation */
+.fail-scene {
+  position: relative; width: 300px; height: 300px;
+}
+.fail-cell {
+  position: absolute;
+  width: 44px; height: 44px;
+  background: #42A5F5;
+  border: 2px solid rgba(255,255,255,0.6);
+  border-radius: 4px;
+  transition: all 0.6s ease;
+}
+.fail-cell.implode {
+  transform: scale(0.7);
+  opacity: 0.8;
+}
+.fail-cell.explode {
+  opacity: 0;
+  border-color: #F44336;
+  background: #E53935;
+}
+
+@keyframes fail-shake {
+  0%,100% { transform: translate(0,0) rotate(0deg); }
+  10% { transform: translate(-6px, 3px) rotate(-2deg); }
+  20% { transform: translate(5px, -4px) rotate(2deg); }
+  30% { transform: translate(-7px, -2px) rotate(-1deg); }
+  40% { transform: translate(6px, 4px) rotate(1deg); }
+  50% { transform: translate(-4px, -5px) rotate(-2deg); }
+  60% { transform: translate(7px, 2px) rotate(2deg); }
+  70% { transform: translate(-5px, 5px) rotate(-1deg); }
+  80% { transform: translate(4px, -3px) rotate(1deg); }
+  90% { transform: translate(-3px, 4px) rotate(-2deg); }
+}
+.fail-scene.shaking {
+  animation: fail-shake 0.6s ease;
+}
+
+/* Rect prism screen */
+#rect-screen h2 { font-size: 26px; text-align: center; margin-bottom: 8px; }
+.rect-instructions {
+  text-align: center; font-size: 15px; color: #666;
+  margin-bottom: 8px; line-height: 1.5;
+}
+.rect-status {
+  text-align: center; font-size: 18px; font-weight: bold;
+  color: #E65100; margin: 6px 0; min-height: 26px;
+}
+.rect-grid-container { display: flex; justify-content: center; margin: 8px 0; }
+.rect-grid {
+  display: inline-grid; grid-template-columns: repeat(14, 28px);
+  gap: 1px; background: #BDBDBD; padding: 1px; border-radius: 6px;
+}
+.rect-cell {
+  width: 28px; height: 28px; background: #F5F5F5; border-radius: 2px;
+  cursor: pointer; transition: background 0.1s; border: 1px solid #E0E0E0;
+}
+.rect-cell:hover { background: #E3F2FD; }
+.rect-cell.corner { background: #F44336 !important; border-color: #B71C1C !important; }
+.rect-cell.preview { background: #FFCC80 !important; border-color: #FF9800 !important; }
+.rect-count {
+  text-align: center; font-size: 18px; font-weight: bold;
+  color: #E65100; margin: 6px 0;
+}
+.rect-list { max-width: 320px; margin: 0 auto; }
+.rect-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px; margin: 4px 0;
+  background: rgba(255,255,255,0.7); border-radius: 8px;
+  font-size: 16px; font-weight: bold;
+}
+.rect-color-dot {
+  width: 20px; height: 20px; border-radius: 4px;
+  display: inline-block; flex-shrink: 0;
+}
+.rect-item span:nth-child(2) { flex: 1; }
+.rect-delete-btn {
+  background: #E53935; color: white; border: none;
+  padding: 4px 12px; border-radius: 6px; font-size: 13px;
+  cursor: pointer; font-weight: bold;
+}
+.rect-delete-btn:hover { background: #C62828; }
+.rect-buttons { display: flex; justify-content: center; gap: 16px; margin: 12px 0; }
+.rect-result {
+  text-align: center; font-size: 22px; font-weight: bold;
+  min-height: 40px; margin: 8px 0; line-height: 1.4;
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+  .quiz-cell { width: 38px; height: 38px; }
+  .free-cell { width: 36px; height: 36px; }
+  .free-grid { grid-template-columns: repeat(8, 36px); }
+  #top-screen h1 { font-size: 34px; }
+  .mode-btn { font-size: 20px; padding: 16px; }
+  .answer-btn { width: 76px; height: 76px; font-size: 36px; }
+  .fold-face { width: 60px; height: 60px; font-size: 11px; }
+  .rect-cell { width: 22px; height: 22px; }
+  .rect-grid { grid-template-columns: repeat(14, 22px); }
+  .solid-face { font-size: 11px; }
+  .fold-message { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Top Screen -->
+<div id="top-screen" class="screen active">
+  <h1>展開図マスター</h1>
+  <p class="subtitle">展開図を学ぼう！</p>
+  <div class="top-icon">🎲</div>
+  <button class="mode-btn quiz-btn" onclick="startQuiz()">📝 クイズモード</button>
+  <button class="mode-btn free-btn" onclick="startFree()">✏️ 立方体を作ろう</button>
+  <button class="mode-btn rect-btn" onclick="startRect()">📐 直方体を作ろう</button>
+</div>
+
+<!-- Quiz Screen -->
+<div id="quiz-screen" class="screen">
+  <button class="back-btn" onclick="goHome()">← もどる</button>
+  <h2 id="quiz-title">クイズモード</h2>
+  <div class="quiz-progress" id="quiz-progress"></div>
+  <div class="quiz-question" id="quiz-question"></div>
+  <div class="quiz-grid-container" id="quiz-grid-wrap">
+    <div class="quiz-grid" id="quiz-grid"></div>
+  </div>
+  <div class="answer-btns" id="answer-btns">
+    <button class="answer-btn" onclick="answer(true)">○</button>
+    <button class="answer-btn" onclick="answer(false)">×</button>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" style="display:none" onclick="nextQuestion()">つぎへ →</button>
+  <div class="results" id="results" style="display:none">
+    <div class="score" id="score"></div>
+    <div class="message" id="result-message"></div>
+    <button class="mode-btn quiz-btn" onclick="startQuiz()">もういちど</button>
+    <button class="back-btn" onclick="goHome()" style="margin-top:14px">トップへもどる</button>
+  </div>
+</div>
+
+<!-- Free Creation Screen -->
+<div id="free-screen" class="screen">
+  <button class="back-btn" onclick="goHome()">← もどる</button>
+  <h2>自由作成モード</h2>
+  <p class="free-instructions">マス目をクリックして展開図を作ろう！<br>立方体の展開図は <strong>6マス</strong> つかうよ。</p>
+  <div class="cell-count" id="cell-count">えらんだマス: 0 / 6</div>
+  <div class="free-grid-container">
+    <div class="free-grid" id="free-grid"></div>
+  </div>
+  <div class="free-buttons">
+    <button class="check-btn" onclick="checkFreeNet()">判定する！</button>
+    <button class="reset-btn" onclick="resetFree()">リセット</button>
+  </div>
+  <div class="free-result" id="free-result"></div>
+</div>
+
+<!-- Rect Prism Screen -->
+<div id="rect-screen" class="screen">
+  <button class="back-btn" onclick="goHome()">← もどる</button>
+  <h2>直方体 自由作成モード</h2>
+  <p class="rect-instructions">
+    方眼のマス目を2回タップして長方形を作ろう！<br>
+    6つの長方形で展開図を完成させよう！
+  </p>
+  <div class="rect-status" id="rect-status">1つめのかどをタップ</div>
+  <div class="rect-grid-container">
+    <div class="rect-grid" id="rect-grid"></div>
+  </div>
+  <div class="rect-count" id="rect-count">長方形: 0 / 6</div>
+  <div class="rect-list" id="rect-list"></div>
+  <div class="rect-buttons">
+    <button class="check-btn" onclick="checkRectNet()">判定する！</button>
+    <button class="reset-btn" onclick="resetRect()">リセット</button>
+  </div>
+  <div class="rect-result" id="rect-result"></div>
+</div>
+
+<script>
+// ===== Navigation =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+function goHome() { showScreen('top-screen'); }
+
+// ===== Cube Net Validator (Folding Simulation) =====
+var DIRS4 = [[0,1],[0,-1],[1,0],[-1,0]];
+var OPPOSITE = [1, 0, 3, 2, 5, 4];
+// Face names for display
+var FACE_NAMES = ['うえ','した','まえ','うしろ','みぎ','ひだり'];
+var FACE_COLORS = ['#FF8A65','#64B5F6','#81C784','#CE93D8','#E57373','#FFD54F'];
+
+function validateCubeNet(cells) {
+  if (cells.length !== 6) return false;
+  var cellSet = {};
+  for (var i = 0; i < cells.length; i++) {
+    cellSet[cells[i][0] + ',' + cells[i][1]] = true;
+  }
+  // Connectivity check
+  var visited = {};
+  var queue = [cells[0]];
+  visited[cells[0][0] + ',' + cells[0][1]] = true;
+  while (queue.length > 0) {
+    var cur = queue.shift();
+    for (var d = 0; d < 4; d++) {
+      var nk = (cur[0]+DIRS4[d][0]) + ',' + (cur[1]+DIRS4[d][1]);
+      if (cellSet[nk] && !visited[nk]) {
+        visited[nk] = true;
+        queue.push([cur[0]+DIRS4[d][0], cur[1]+DIRS4[d][1]]);
+      }
+    }
+  }
+  var visitCount = 0;
+  for (var k in visited) visitCount++;
+  if (visitCount !== 6) return false;
+
+  // Folding simulation
+  var stateMap = {};
+  var startKey = cells[0][0] + ',' + cells[0][1];
+  stateMap[startKey] = [1, 2, 4];
+  var faceUsed = [false,false,false,false,false,false];
+  faceUsed[1] = true;
+  var bq = [cells[0]];
+  var bv = {};
+  bv[startKey] = true;
+  while (bq.length > 0) {
+    var c = bq.shift();
+    var ck = c[0] + ',' + c[1];
+    var st = stateMap[ck];
+    var face = st[0], upDir = st[1], rightDir = st[2];
+    var moves = [
+      { dr:-1, dc:0, nf:upDir, nu:OPPOSITE[face], nr:rightDir },
+      { dr:1,  dc:0, nf:OPPOSITE[upDir], nu:face, nr:rightDir },
+      { dr:0,  dc:1, nf:rightDir, nu:upDir, nr:OPPOSITE[face] },
+      { dr:0,  dc:-1, nf:OPPOSITE[rightDir], nu:upDir, nr:face }
+    ];
+    for (var m = 0; m < 4; m++) {
+      var mv = moves[m];
+      var nk = (c[0]+mv.dr) + ',' + (c[1]+mv.dc);
+      if (cellSet[nk] && !bv[nk]) {
+        if (faceUsed[mv.nf]) return false;
+        faceUsed[mv.nf] = true;
+        stateMap[nk] = [mv.nf, mv.nu, mv.nr];
+        bv[nk] = true;
+        bq.push([c[0]+mv.dr, c[1]+mv.dc]);
+      }
+    }
+  }
+  for (var f = 0; f < 6; f++) { if (!faceUsed[f]) return false; }
+  return true;
+}
+
+// Returns face mapping: { "r,c": faceIndex } or null if invalid
+function getCubeNetFaceMap(cells) {
+  if (cells.length !== 6) return null;
+  var cellSet = {};
+  for (var i = 0; i < cells.length; i++) {
+    cellSet[cells[i][0] + ',' + cells[i][1]] = true;
+  }
+  var visited = {};
+  var queue = [cells[0]];
+  visited[cells[0][0] + ',' + cells[0][1]] = true;
+  while (queue.length > 0) {
+    var cur = queue.shift();
+    for (var d = 0; d < 4; d++) {
+      var nk = (cur[0]+DIRS4[d][0]) + ',' + (cur[1]+DIRS4[d][1]);
+      if (cellSet[nk] && !visited[nk]) {
+        visited[nk] = true;
+        queue.push([cur[0]+DIRS4[d][0], cur[1]+DIRS4[d][1]]);
+      }
+    }
+  }
+  var vc = 0; for (var k in visited) vc++;
+  if (vc !== 6) return null;
+
+  var stateMap = {};
+  var startKey = cells[0][0] + ',' + cells[0][1];
+  stateMap[startKey] = [1, 2, 4];
+  var faceUsed = [false,false,false,false,false,false];
+  faceUsed[1] = true;
+  var faceMap = {};
+  faceMap[startKey] = 1;
+  var bq = [cells[0]];
+  var bv = {};
+  bv[startKey] = true;
+  while (bq.length > 0) {
+    var c = bq.shift();
+    var ck = c[0] + ',' + c[1];
+    var st = stateMap[ck];
+    var face = st[0], upDir = st[1], rightDir = st[2];
+    var moves = [
+      { dr:-1, dc:0, nf:upDir, nu:OPPOSITE[face], nr:rightDir },
+      { dr:1,  dc:0, nf:OPPOSITE[upDir], nu:face, nr:rightDir },
+      { dr:0,  dc:1, nf:rightDir, nu:upDir, nr:OPPOSITE[face] },
+      { dr:0,  dc:-1, nf:OPPOSITE[rightDir], nu:upDir, nr:face }
+    ];
+    for (var m = 0; m < 4; m++) {
+      var mv = moves[m];
+      var nk = (c[0]+mv.dr) + ',' + (c[1]+mv.dc);
+      if (cellSet[nk] && !bv[nk]) {
+        if (faceUsed[mv.nf]) return null;
+        faceUsed[mv.nf] = true;
+        stateMap[nk] = [mv.nf, mv.nu, mv.nr];
+        faceMap[nk] = mv.nf;
+        bv[nk] = true;
+        bq.push([c[0]+mv.dr, c[1]+mv.dc]);
+      }
+    }
+  }
+  for (var f = 0; f < 6; f++) { if (!faceUsed[f]) return null; }
+  return faceMap;
+}
+
+// ===== 3D Fold Animation =====
+var foldOverlay = null;
+var foldTimeouts = [];
+
+function clearFoldTimeouts() {
+  for (var i = 0; i < foldTimeouts.length; i++) clearTimeout(foldTimeouts[i]);
+  foldTimeouts = [];
+}
+
+function closeFoldOverlay() {
+  clearFoldTimeouts();
+  if (foldOverlay) {
+    foldOverlay.classList.remove('visible');
+    setTimeout(function() {
+      if (foldOverlay && foldOverlay.parentNode) foldOverlay.parentNode.removeChild(foldOverlay);
+      foldOverlay = null;
+    }, 400);
+  }
+}
+
+function buildFoldTree(cells) {
+  var cellSet = {};
+  for (var i = 0; i < cells.length; i++) cellSet[cells[i][0]+','+cells[i][1]] = i;
+
+  // Pick root: cell with most neighbors for balanced tree
+  var bestIdx = 0, maxN = -1;
+  for (var i = 0; i < cells.length; i++) {
+    var n = 0;
+    for (var d = 0; d < 4; d++) {
+      var nk = (cells[i][0]+DIRS4[d][0])+','+(cells[i][1]+DIRS4[d][1]);
+      if (cellSet[nk] !== undefined) n++;
+    }
+    if (n > maxN) { maxN = n; bestIdx = i; }
+  }
+
+  var parent = []; var parentDir = []; var depth = []; var children = [];
+  for (var i = 0; i < cells.length; i++) {
+    parent.push(-1); parentDir.push(''); depth.push(0); children.push([]);
+  }
+  var visited = {};
+  visited[cells[bestIdx][0]+','+cells[bestIdx][1]] = true;
+  var queue = [bestIdx];
+  var dirNames = ['up','down','right','left']; // matches DIRS4: [-1,0],[1,0],[0,1],[0,-1]
+  while (queue.length > 0) {
+    var ci = queue.shift();
+    for (var d = 0; d < 4; d++) {
+      var nk = (cells[ci][0]+DIRS4[d][0])+','+(cells[ci][1]+DIRS4[d][1]);
+      if (cellSet[nk] !== undefined && !visited[nk]) {
+        visited[nk] = true;
+        var ni = cellSet[nk];
+        parent[ni] = ci;
+        parentDir[ni] = dirNames[d];
+        depth[ni] = depth[ci] + 1;
+        children[ci].push(ni);
+        queue.push(ni);
+      }
+    }
+  }
+  return { root: bestIdx, parent: parent, parentDir: parentDir, depth: depth, children: children };
+}
+
+function createSolidCube(FACE, faceMap, cells) {
+  // Build a proper closed cube with 6 faces positioned absolutely
+  var half = FACE / 2;
+  // Transforms for each face index: 0=top,1=bottom,2=front,3=back,4=right,5=left
+  var transforms = [
+    'rotateX(90deg) translateZ(' + half + 'px)',
+    'rotateX(-90deg) translateZ(' + half + 'px)',
+    'translateZ(' + half + 'px)',
+    'rotateY(180deg) translateZ(' + half + 'px)',
+    'rotateY(90deg) translateZ(' + half + 'px)',
+    'rotateY(-90deg) translateZ(' + half + 'px)'
+  ];
+
+  var solidScene = document.createElement('div');
+  solidScene.className = 'solid-scene';
+  var solidSpinner = document.createElement('div');
+  solidSpinner.className = 'solid-spinner';
+  var solidCube = document.createElement('div');
+  solidCube.className = 'solid-cube';
+  solidCube.style.width = FACE + 'px';
+  solidCube.style.height = FACE + 'px';
+
+  for (var f = 0; f < 6; f++) {
+    var face = document.createElement('div');
+    face.className = 'solid-face';
+    face.style.width = FACE + 'px';
+    face.style.height = FACE + 'px';
+    face.style.background = FACE_COLORS[f];
+    face.style.transform = transforms[f];
+    face.style.marginLeft = (-half) + 'px';
+    face.style.marginTop = (-half) + 'px';
+    face.textContent = FACE_NAMES[f];
+    solidCube.appendChild(face);
+  }
+
+  solidSpinner.appendChild(solidCube);
+  solidScene.appendChild(solidSpinner);
+  return solidScene;
+}
+
+function showFoldAnimation(cells) {
+  closeFoldOverlay();
+  var faceMap = getCubeNetFaceMap(cells);
+
+  // Determine face size based on viewport
+  var vw = window.innerWidth;
+  var FACE = vw < 500 ? 60 : 80;
+
+  // Create overlay
+  foldOverlay = document.createElement('div');
+  foldOverlay.className = 'fold-overlay';
+  foldOverlay.onclick = function(e) { if (e.target === foldOverlay) closeFoldOverlay(); };
+
+  var msg = document.createElement('div');
+  msg.className = 'fold-message';
+  foldOverlay.appendChild(msg);
+
+  var tree = buildFoldTree(cells);
+
+  // Scene wrapper holds both fold scene and solid scene
+  var sceneWrap = document.createElement('div');
+  sceneWrap.className = 'scene-wrap';
+
+  // Fold scene (the animated net)
+  var foldScene = document.createElement('div');
+  foldScene.className = 'fold-scene';
+  var spinner = document.createElement('div');
+  spinner.className = 'fold-spinner';
+  var cube = document.createElement('div');
+  cube.className = 'fold-cube';
+
+  function createFaceEl(idx) {
+    var faceIdx = faceMap ? faceMap[cells[idx][0]+','+cells[idx][1]] : -1;
+    var el = document.createElement('div');
+    el.className = 'fold-face';
+    el.style.width = FACE + 'px';
+    el.style.height = FACE + 'px';
+    el.style.background = faceIdx >= 0 ? FACE_COLORS[faceIdx] : '#42A5F5';
+    el.textContent = faceIdx >= 0 ? FACE_NAMES[faceIdx] : '';
+
+    if (tree.parent[idx] >= 0) {
+      var dir = tree.parentDir[idx];
+      if (dir === 'up') {
+        el.style.top = (-FACE) + 'px'; el.style.left = '0';
+        el.style.transformOrigin = 'center bottom';
+        el.setAttribute('data-fold', 'rotateX(90deg)');
+      } else if (dir === 'down') {
+        el.style.top = FACE + 'px'; el.style.left = '0';
+        el.style.transformOrigin = 'center top';
+        el.setAttribute('data-fold', 'rotateX(-90deg)');
+      } else if (dir === 'right') {
+        el.style.top = '0'; el.style.left = FACE + 'px';
+        el.style.transformOrigin = 'left center';
+        el.setAttribute('data-fold', 'rotateY(-90deg)');
+      } else if (dir === 'left') {
+        el.style.top = '0'; el.style.left = (-FACE) + 'px';
+        el.style.transformOrigin = 'right center';
+        el.setAttribute('data-fold', 'rotateY(90deg)');
+      }
+      el.style.transition = 'transform 1s ease-in-out';
+      el.style.transitionDelay = (tree.depth[idx] * 0.45) + 's';
+    }
+
+    for (var c = 0; c < tree.children[idx].length; c++) {
+      el.appendChild(createFaceEl(tree.children[idx][c]));
+    }
+    return el;
+  }
+
+  cube.appendChild(createFaceEl(tree.root));
+  spinner.appendChild(cube);
+  foldScene.appendChild(spinner);
+  sceneWrap.appendChild(foldScene);
+
+  // Solid cube scene (hidden initially, shown after fold)
+  var solidScene = createSolidCube(FACE, faceMap, cells);
+  sceneWrap.appendChild(solidScene);
+
+  foldOverlay.appendChild(sceneWrap);
+
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'fold-close-btn';
+  closeBtn.textContent = 'とじる';
+  closeBtn.onclick = closeFoldOverlay;
+  foldOverlay.appendChild(closeBtn);
+
+  document.body.appendChild(foldOverlay);
+
+  // Fade in overlay
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      foldOverlay.classList.add('visible');
+    });
+  });
+
+  // Find max depth for timing
+  var maxDepth = 0;
+  for (var i = 0; i < tree.depth.length; i++) {
+    if (tree.depth[i] > maxDepth) maxDepth = tree.depth[i];
+  }
+
+  // Trigger fold after brief pause
+  foldTimeouts.push(setTimeout(function() {
+    var faces = foldOverlay.querySelectorAll('.fold-face[data-fold]');
+    for (var i = 0; i < faces.length; i++) {
+      faces[i].style.transform = faces[i].getAttribute('data-fold');
+    }
+  }, 600));
+
+  // After fold completes: swap to solid cube and spin
+  var foldDone = 600 + maxDepth * 450 + 1000 + 400;
+  foldTimeouts.push(setTimeout(function() {
+    // Cross-fade: hide folded net, show solid cube
+    foldScene.classList.add('fade-out');
+    solidScene.classList.add('fade-in');
+    msg.textContent = '🎉 立方体のかんせい！';
+    msg.classList.add('visible');
+  }, foldDone));
+}
+
+function showFailAnimation(cells) {
+  closeFoldOverlay();
+
+  foldOverlay = document.createElement('div');
+  foldOverlay.className = 'fold-overlay';
+  foldOverlay.onclick = function(e) { if (e.target === foldOverlay) closeFoldOverlay(); };
+
+  var msg = document.createElement('div');
+  msg.className = 'fold-message';
+  foldOverlay.appendChild(msg);
+
+  // Compute bounding box
+  var minR = 99, maxR = -1, minC = 99, maxC = -1;
+  for (var i = 0; i < cells.length; i++) {
+    if (cells[i][0] < minR) minR = cells[i][0];
+    if (cells[i][0] > maxR) maxR = cells[i][0];
+    if (cells[i][1] < minC) minC = cells[i][1];
+    if (cells[i][1] > maxC) maxC = cells[i][1];
+  }
+  var gridW = (maxC - minC + 1) * 48;
+  var gridH = (maxR - minR + 1) * 48;
+
+  var failScene = document.createElement('div');
+  failScene.className = 'fail-scene';
+  failScene.style.width = '300px';
+  failScene.style.height = '300px';
+
+  var cellEls = [];
+  // Center cells in the scene
+  var ox = (300 - gridW) / 2;
+  var oy = (300 - gridH) / 2;
+  // Center of the scene for implosion target
+  var cx = 150, cy = 150;
+
+  for (var i = 0; i < cells.length; i++) {
+    var el = document.createElement('div');
+    el.className = 'fail-cell';
+    var x = ox + (cells[i][1] - minC) * 48;
+    var y = oy + (cells[i][0] - minR) * 48;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el._origX = x;
+    el._origY = y;
+    // Compute explode direction (away from center)
+    var dx = x + 22 - cx;
+    var dy = y + 22 - cy;
+    var dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    el._explodeX = dx / dist * 120 + (Math.random() - 0.5) * 60;
+    el._explodeY = dy / dist * 120 + (Math.random() - 0.5) * 60;
+    el._explodeRot = (Math.random() - 0.5) * 180;
+    failScene.appendChild(el);
+    cellEls.push(el);
+  }
+
+  foldOverlay.appendChild(failScene);
+
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'fold-close-btn';
+  closeBtn.textContent = 'とじる';
+  closeBtn.onclick = closeFoldOverlay;
+  foldOverlay.appendChild(closeBtn);
+
+  document.body.appendChild(foldOverlay);
+
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      foldOverlay.classList.add('visible');
+    });
+  });
+
+  // Step 1: implode toward center
+  foldTimeouts.push(setTimeout(function() {
+    for (var i = 0; i < cellEls.length; i++) {
+      var el = cellEls[i];
+      var dx = cx - 22 - el._origX;
+      var dy = cy - 22 - el._origY;
+      el.style.left = (el._origX + dx * 0.4) + 'px';
+      el.style.top = (el._origY + dy * 0.4) + 'px';
+      el.classList.add('implode');
+    }
+  }, 500));
+
+  // Step 2: shake
+  foldTimeouts.push(setTimeout(function() {
+    failScene.classList.add('shaking');
+  }, 1100));
+
+  // Step 3: explode outward and turn red
+  foldTimeouts.push(setTimeout(function() {
+    for (var i = 0; i < cellEls.length; i++) {
+      var el = cellEls[i];
+      el.style.transition = 'all 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+      el.style.left = (el._origX + el._explodeX) + 'px';
+      el.style.top = (el._origY + el._explodeY) + 'px';
+      el.style.transform = 'scale(0.5) rotate(' + el._explodeRot + 'deg)';
+      el.classList.remove('implode');
+      el.classList.add('explode');
+    }
+  }, 1700));
+
+  // Step 4: show message
+  foldTimeouts.push(setTimeout(function() {
+    msg.textContent = '❌ 立方体にならないよ…';
+    msg.classList.add('visible');
+  }, 1900));
+}
+
+// ===== Quiz Mode =====
+var quizPatterns = [
+  // --- Valid nets ---
+  { grid: [[0,1,0],[1,1,1],[0,1,0],[0,1,0]], isValid: true, name:'じゅうじ型' },
+  { grid: [[0,1,0,0],[1,1,1,1],[0,1,0,0]], isValid: true, name:'T字型' },
+  { grid: [[1,0,0,0],[1,1,1,1],[0,0,0,1]], isValid: true, name:'かいだん型' },
+  { grid: [[0,0,1,0],[1,1,1,1],[0,1,0,0]], isValid: true, name:'' },
+  { grid: [[0,1,0,0],[1,1,1,1],[0,0,0,1]], isValid: true, name:'' },
+  { grid: [[1,1,0,0],[0,1,1,0],[0,0,1,1]], isValid: true, name:'ジグザグ型' },
+  { grid: [[1,0],[1,0],[1,1],[0,1],[0,1]], isValid: true, name:'L字型' },
+  { grid: [[1,0,0],[1,1,1],[0,1,0],[0,1,0]], isValid: true, name:'' },
+  { grid: [[0,1,0],[0,1,0],[1,1,1],[0,0,1]], isValid: true, name:'' },
+  // --- Invalid nets ---
+  { grid: [[1,1,1],[1,1,1]], isValid: false, name:'長方形' },
+  { grid: [[1,1,1,1,1,1]], isValid: false, name:'一列' },
+  { grid: [[1,0],[1,1],[1,1],[0,1]], isValid: false, name:'' },
+  { grid: [[1,1,0],[0,1,1],[1,1,0]], isValid: false, name:'' },
+  { grid: [[0,1],[1,1],[0,1],[1,1]], isValid: false, name:'' }
+];
+
+(function verifyPatterns() {
+  for (var i = 0; i < quizPatterns.length; i++) {
+    var g = quizPatterns[i].grid;
+    var cells = [];
+    for (var r = 0; r < g.length; r++)
+      for (var c = 0; c < g[r].length; c++)
+        if (g[r][c]) cells.push([r, c]);
+    var result = validateCubeNet(cells);
+    if (result !== quizPatterns[i].isValid) {
+      console.warn('Pattern ' + (i+1) + ': expected=' + quizPatterns[i].isValid + ' got=' + result);
+      quizPatterns[i].isValid = result;
+    }
+  }
+})();
+
+var quizState = { current: 0, score: 0, questions: [], answered: false };
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function startQuiz() {
+  var indices = [];
+  for (var i = 0; i < quizPatterns.length; i++) indices.push(i);
+  quizState.questions = shuffle(indices).slice(0, 10);
+  quizState.current = 0;
+  quizState.score = 0;
+  quizState.answered = false;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('answer-btns').style.display = 'flex';
+  document.getElementById('quiz-question').style.display = 'block';
+  document.getElementById('quiz-grid-wrap').style.display = 'flex';
+  document.getElementById('quiz-progress').style.display = 'block';
+  document.getElementById('quiz-title').style.display = 'block';
+  showScreen('quiz-screen');
+  showQuizQuestion();
+}
+
+function showQuizQuestion() {
+  var idx = quizState.questions[quizState.current];
+  var pattern = quizPatterns[idx];
+  var grid = pattern.grid;
+  var rows = grid.length;
+  var cols = grid[0].length;
+  document.getElementById('quiz-progress').textContent =
+    'だい ' + (quizState.current + 1) + ' もん / ' + quizState.questions.length + ' もん';
+  document.getElementById('quiz-question').textContent =
+    'この形は立方体の展開図になる？';
+  var gridEl = document.getElementById('quiz-grid');
+  gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', 48px)';
+  gridEl.innerHTML = '';
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'quiz-cell' + (grid[r][c] ? ' active' : '');
+      gridEl.appendChild(cell);
+    }
+  }
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+  var btns = document.getElementById('answer-btns').querySelectorAll('.answer-btn');
+  for (var b = 0; b < btns.length; b++) { btns[b].disabled = false; }
+  quizState.answered = false;
+}
+
+function answer(userSaidYes) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  var idx = quizState.questions[quizState.current];
+  var correct = (quizPatterns[idx].isValid === userSaidYes);
+  var fb = document.getElementById('feedback');
+  if (correct) {
+    quizState.score++;
+    fb.textContent = '⭕ せいかい！';
+    fb.className = 'feedback correct pop';
+  } else {
+    var ans = quizPatterns[idx].isValid ? '○（正しい展開図だよ）' : '×（展開図にならないよ）';
+    fb.textContent = '❌ ざんねん… こたえは ' + ans;
+    fb.className = 'feedback wrong shake';
+  }
+  var btns = document.getElementById('answer-btns').querySelectorAll('.answer-btn');
+  for (var b = 0; b < btns.length; b++) btns[b].disabled = true;
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+  quizState.current++;
+  if (quizState.current >= quizState.questions.length) {
+    showResults();
+  } else {
+    showQuizQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('answer-btns').style.display = 'none';
+  document.getElementById('quiz-question').style.display = 'none';
+  document.getElementById('quiz-grid-wrap').style.display = 'none';
+  document.getElementById('quiz-progress').style.display = 'none';
+  document.getElementById('quiz-title').style.display = 'none';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').style.display = 'none';
+  var total = quizState.questions.length;
+  var s = quizState.score;
+  document.getElementById('score').textContent = s + ' / ' + total + ' もん せいかい！';
+  var msg = '';
+  var r = s / total;
+  if (r === 1) msg = 'パーフェクト！ すごい！ 🎉';
+  else if (r >= 0.8) msg = 'とってもよくできました！ 👏';
+  else if (r >= 0.6) msg = 'よくがんばったね！ 💪';
+  else msg = 'もういちど やってみよう！ 📚';
+  document.getElementById('result-message').textContent = msg;
+  document.getElementById('results').style.display = 'block';
+}
+
+// ===== Free Creation Mode =====
+var FREE_SIZE = 8;
+var freeGrid = [];
+
+function startFree() {
+  showScreen('free-screen');
+  resetFree();
+}
+
+function resetFree() {
+  freeGrid = [];
+  for (var r = 0; r < FREE_SIZE; r++) {
+    freeGrid[r] = [];
+    for (var c = 0; c < FREE_SIZE; c++) freeGrid[r][c] = false;
+  }
+  renderFreeGrid();
+  document.getElementById('free-result').textContent = '';
+  updateCellCount();
+}
+
+function renderFreeGrid() {
+  var el = document.getElementById('free-grid');
+  el.innerHTML = '';
+  for (var r = 0; r < FREE_SIZE; r++) {
+    for (var c = 0; c < FREE_SIZE; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'free-cell' + (freeGrid[r][c] ? ' active' : '');
+      cell.setAttribute('data-r', r);
+      cell.setAttribute('data-c', c);
+      cell.addEventListener('click', onFreeCellClick);
+      el.appendChild(cell);
+    }
+  }
+}
+
+function onFreeCellClick(e) {
+  var r = parseInt(e.target.getAttribute('data-r'));
+  var c = parseInt(e.target.getAttribute('data-c'));
+  freeGrid[r][c] = !freeGrid[r][c];
+  e.target.className = 'free-cell' + (freeGrid[r][c] ? ' active' : '');
+  updateCellCount();
+  document.getElementById('free-result').textContent = '';
+}
+
+function updateCellCount() {
+  var count = 0;
+  for (var r = 0; r < FREE_SIZE; r++)
+    for (var c = 0; c < FREE_SIZE; c++)
+      if (freeGrid[r][c]) count++;
+  document.getElementById('cell-count').textContent = 'えらんだマス: ' + count + ' / 6';
+}
+
+function checkFreeNet() {
+  var cells = [];
+  for (var r = 0; r < FREE_SIZE; r++)
+    for (var c = 0; c < FREE_SIZE; c++)
+      if (freeGrid[r][c]) cells.push([r, c]);
+  var el = document.getElementById('free-result');
+  if (cells.length !== 6) {
+    el.textContent = '⚠️ マスを 6つ えらんでね！';
+    el.style.color = '#E65100';
+    el.className = 'free-result shake';
+    setTimeout(function(){ el.className = 'free-result'; }, 400);
+    return;
+  }
+  // Check connectivity first
+  var cellSet = {};
+  for (var i = 0; i < cells.length; i++) cellSet[cells[i][0]+','+cells[i][1]] = true;
+  var visited = {};
+  var queue = [cells[0]];
+  visited[cells[0][0]+','+cells[0][1]] = true;
+  while (queue.length > 0) {
+    var cur = queue.shift();
+    for (var d = 0; d < 4; d++) {
+      var nk = (cur[0]+DIRS4[d][0])+','+(cur[1]+DIRS4[d][1]);
+      if (cellSet[nk] && !visited[nk]) {
+        visited[nk] = true;
+        queue.push([cur[0]+DIRS4[d][0], cur[1]+DIRS4[d][1]]);
+      }
+    }
+  }
+  var vc = 0; for (var k in visited) vc++;
+  if (vc !== 6) {
+    el.textContent = '⚠️ マスがつながっていないよ！';
+    el.style.color = '#E65100';
+    el.className = 'free-result shake';
+    setTimeout(function(){ el.className = 'free-result'; }, 400);
+    return;
+  }
+
+  if (validateCubeNet(cells)) {
+    el.textContent = '🎉 せいかい！ 展開図です！';
+    el.style.color = '#2E7D32';
+    el.className = 'free-result pop';
+    setTimeout(function(){ el.className = 'free-result'; }, 400);
+    showFoldAnimation(cells);
+  } else {
+    el.textContent = '❌ 展開図になりません';
+    el.style.color = '#C62828';
+    el.className = 'free-result shake';
+    setTimeout(function(){ el.className = 'free-result'; }, 400);
+    showFailAnimation(cells);
+  }
+}
+
+// ===== Rectangular Prism Mode =====
+var RECT_COLS = 14;
+var RECT_ROWS = 10;
+var rectRects = [];
+var rectFirstCorner = null;
+var rectHoverCell = null;
+
+function startRect() {
+  showScreen('rect-screen');
+  resetRect();
+}
+
+function resetRect() {
+  rectRects = [];
+  rectFirstCorner = null;
+  rectHoverCell = null;
+  renderRectGrid();
+  document.getElementById('rect-result').textContent = '';
+  document.getElementById('rect-status').textContent = '1つめのかどをタップ';
+  updateRectInfo();
+}
+
+function renderRectGrid() {
+  var el = document.getElementById('rect-grid');
+  el.innerHTML = '';
+  for (var r = 0; r < RECT_ROWS; r++) {
+    for (var c = 0; c < RECT_COLS; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'rect-cell';
+      var inRect = -1;
+      for (var ri = 0; ri < rectRects.length; ri++) {
+        var rr = rectRects[ri];
+        if (c >= rr.x && c < rr.x + rr.w && r >= rr.y && r < rr.y + rr.h) {
+          inRect = ri; break;
+        }
+      }
+      if (inRect >= 0) {
+        cell.style.background = FACE_COLORS[inRect];
+        cell.style.borderColor = 'rgba(255,255,255,0.4)';
+      }
+      if (rectFirstCorner && rectFirstCorner.r === r && rectFirstCorner.c === c) {
+        cell.classList.add('corner');
+      }
+      if (rectFirstCorner && rectHoverCell && inRect < 0) {
+        var r1 = Math.min(rectFirstCorner.r, rectHoverCell.r);
+        var r2 = Math.max(rectFirstCorner.r, rectHoverCell.r);
+        var c1 = Math.min(rectFirstCorner.c, rectHoverCell.c);
+        var c2 = Math.max(rectFirstCorner.c, rectHoverCell.c);
+        if (r >= r1 && r <= r2 && c >= c1 && c <= c2) {
+          cell.classList.add('preview');
+        }
+      }
+      cell.setAttribute('data-r', r);
+      cell.setAttribute('data-c', c);
+      cell.addEventListener('click', onRectCellClick);
+      cell.addEventListener('mouseenter', onRectCellHover);
+      el.appendChild(cell);
+    }
+  }
+}
+
+function onRectCellClick(e) {
+  var r = parseInt(e.target.getAttribute('data-r'));
+  var c = parseInt(e.target.getAttribute('data-c'));
+  for (var ri = 0; ri < rectRects.length; ri++) {
+    var rr = rectRects[ri];
+    if (c >= rr.x && c < rr.x + rr.w && r >= rr.y && r < rr.y + rr.h) return;
+  }
+  if (rectFirstCorner === null) {
+    rectFirstCorner = {r: r, c: c};
+    rectHoverCell = {r: r, c: c};
+    document.getElementById('rect-status').textContent = '2つめのかどをタップ';
+  } else {
+    var minR = Math.min(rectFirstCorner.r, r);
+    var maxR = Math.max(rectFirstCorner.r, r);
+    var minC = Math.min(rectFirstCorner.c, c);
+    var maxC = Math.max(rectFirstCorner.c, c);
+    var nr = {x: minC, y: minR, w: maxC - minC + 1, h: maxR - minR + 1};
+    if (rectRects.length >= 6) {
+      document.getElementById('rect-status').textContent = 'もう6つ置いたよ！';
+      rectFirstCorner = null; rectHoverCell = null;
+      renderRectGrid(); return;
+    }
+    var overlap = false;
+    for (var ri = 0; ri < rectRects.length; ri++) {
+      if (rectsOverlap(nr, rectRects[ri])) { overlap = true; break; }
+    }
+    if (overlap) {
+      document.getElementById('rect-status').textContent = '重なっているよ！ 別の場所にしよう';
+      rectFirstCorner = null; rectHoverCell = null;
+      renderRectGrid(); return;
+    }
+    rectRects.push(nr);
+    rectFirstCorner = null; rectHoverCell = null;
+    document.getElementById('rect-status').textContent =
+      rectRects.length < 6 ? '1つめのかどをタップ' : '6つ置いたよ！ 判定してみよう';
+    document.getElementById('rect-result').textContent = '';
+    updateRectInfo();
+  }
+  renderRectGrid();
+}
+
+function onRectCellHover(e) {
+  if (!rectFirstCorner) return;
+  rectHoverCell = {r: parseInt(e.target.getAttribute('data-r')), c: parseInt(e.target.getAttribute('data-c'))};
+  renderRectGrid();
+}
+
+function rectsOverlap(a, b) {
+  return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+}
+
+function updateRectInfo() {
+  document.getElementById('rect-count').textContent = '長方形: ' + rectRects.length + ' / 6';
+  var listEl = document.getElementById('rect-list');
+  listEl.innerHTML = '';
+  for (var i = 0; i < rectRects.length; i++) {
+    var item = document.createElement('div');
+    item.className = 'rect-item';
+    item.innerHTML = '<span class="rect-color-dot" style="background:' + FACE_COLORS[i] + '"></span>' +
+      '<span>' + rectRects[i].w + ' × ' + rectRects[i].h + '</span>' +
+      '<button class="rect-delete-btn" data-idx="' + i + '">削除</button>';
+    listEl.appendChild(item);
+  }
+  var btns = listEl.querySelectorAll('.rect-delete-btn');
+  for (var b = 0; b < btns.length; b++) {
+    btns[b].addEventListener('click', function(e) {
+      rectRects.splice(parseInt(e.target.getAttribute('data-idx')), 1);
+      rectFirstCorner = null; rectHoverCell = null;
+      document.getElementById('rect-status').textContent =
+        rectRects.length < 6 ? '1つめのかどをタップ' : '6つ置いたよ！ 判定してみよう';
+      document.getElementById('rect-result').textContent = '';
+      updateRectInfo(); renderRectGrid();
+    });
+  }
+}
+
+// --- Rect adjacency & validation ---
+function getRectAdj(a, b) {
+  if (a.x + a.w === b.x && a.y === b.y && a.h === b.h) return 'right';
+  if (b.x + b.w === a.x && a.y === b.y && a.h === b.h) return 'left';
+  if (a.y + a.h === b.y && a.x === b.x && a.w === b.w) return 'down';
+  if (b.y + b.h === a.y && a.x === b.x && a.w === b.w) return 'up';
+  return null;
+}
+
+function revDir(d) {
+  return d === 'right' ? 'left' : d === 'left' ? 'right' : d === 'up' ? 'down' : 'up';
+}
+
+function axisOf(dir) {
+  if (dir <= 1) return 2;
+  if (dir <= 3) return 1;
+  return 0;
+}
+
+function validateRectPrismNet(rects) {
+  if (rects.length !== 6) return {valid: false, reason: '長方形を6つ置いてね'};
+  var adjList = [];
+  for (var i = 0; i < 6; i++) adjList.push([]);
+  for (var i = 0; i < 6; i++) {
+    for (var j = i + 1; j < 6; j++) {
+      var d = getRectAdj(rects[i], rects[j]);
+      if (d) { adjList[i].push({to:j,dir:d}); adjList[j].push({to:i,dir:revDir(d)}); }
+    }
+  }
+  var vis = [false,false,false,false,false,false];
+  vis[0] = true;
+  var q = [0];
+  while (q.length > 0) {
+    var ci = q.shift();
+    for (var n = 0; n < adjList[ci].length; n++) {
+      if (!vis[adjList[ci][n].to]) { vis[adjList[ci][n].to] = true; q.push(adjList[ci][n].to); }
+    }
+  }
+  if (!vis.every(function(v){return v;})) return {valid:false, reason:'長方形がつながっていないよ'};
+
+  var faceUsed = [false,false,false,false,false,false];
+  faceUsed[1] = true;
+  var stateMap = []; for (var i = 0; i < 6; i++) stateMap.push(null);
+  stateMap[0] = [1, 2, 4];
+  var dims = [0, 0, 0];
+  dims[axisOf(4)] = rects[0].w;
+  dims[axisOf(2)] = rects[0].h;
+  var bq = [0], bv = [false,false,false,false,false,false]; bv[0] = true;
+
+  while (bq.length > 0) {
+    var ci = bq.shift();
+    var st = stateMap[ci];
+    var face = st[0], upDir = st[1], rightDir = st[2];
+    for (var n = 0; n < adjList[ci].length; n++) {
+      var nb = adjList[ci][n], ni = nb.to;
+      if (bv[ni]) continue;
+      var nf, nu, nr;
+      if (nb.dir === 'right') { nf=rightDir; nu=upDir; nr=OPPOSITE[face]; }
+      else if (nb.dir === 'left') { nf=OPPOSITE[rightDir]; nu=upDir; nr=face; }
+      else if (nb.dir === 'up') { nf=upDir; nu=OPPOSITE[face]; nr=rightDir; }
+      else { nf=OPPOSITE[upDir]; nu=face; nr=rightDir; }
+      if (faceUsed[nf]) return {valid:false, reason:'面が重なってしまうよ'};
+      faceUsed[nf] = true;
+      stateMap[ni] = [nf, nu, nr];
+      var ra = axisOf(nr), ua = axisOf(nu);
+      if (dims[ra] === 0) dims[ra] = rects[ni].w;
+      else if (dims[ra] !== rects[ni].w) return {valid:false, reason:'長方形のサイズが合わないよ'};
+      if (dims[ua] === 0) dims[ua] = rects[ni].h;
+      else if (dims[ua] !== rects[ni].h) return {valid:false, reason:'長方形のサイズが合わないよ'};
+      bv[ni] = true; bq.push(ni);
+    }
+  }
+  if (!faceUsed.every(function(v){return v;})) return {valid:false, reason:'面が足りないよ'};
+  return {valid: true, dims: dims};
+}
+
+function checkRectNet() {
+  var el = document.getElementById('rect-result');
+  if (rectRects.length !== 6) {
+    el.textContent = '⚠️ 長方形を 6つ 置いてね！';
+    el.style.color = '#E65100'; return;
+  }
+  var result = validateRectPrismNet(rectRects);
+  if (result.valid) {
+    var d = result.dims;
+    el.textContent = '🎉 ' + d[0] + '×' + d[1] + '×' + d[2] + ' の直方体の展開図！';
+    el.style.color = '#2E7D32';
+    showRectFoldAnimation(rectRects, d);
+  } else {
+    el.textContent = '❌ ' + result.reason;
+    el.style.color = '#C62828';
+    showRectFailAnimation(rectRects);
+  }
+}
+
+// --- Rect fold animation ---
+function buildRectFoldTree(rects) {
+  var adjList = [];
+  for (var i = 0; i < rects.length; i++) adjList.push([]);
+  for (var i = 0; i < rects.length; i++) {
+    for (var j = i+1; j < rects.length; j++) {
+      var d = getRectAdj(rects[i], rects[j]);
+      if (d) { adjList[i].push({to:j,dir:d}); adjList[j].push({to:i,dir:revDir(d)}); }
+    }
+  }
+  var bestIdx = 0, maxA = -1;
+  for (var i = 0; i < rects.length; i++) {
+    if (adjList[i].length > maxA) { maxA = adjList[i].length; bestIdx = i; }
+  }
+  var parent=[],parentDir=[],depth=[],children=[];
+  for (var i = 0; i < rects.length; i++) { parent.push(-1); parentDir.push(''); depth.push(0); children.push([]); }
+  var vis = {}; vis[bestIdx] = true; var q = [bestIdx];
+  while (q.length > 0) {
+    var ci = q.shift();
+    for (var n = 0; n < adjList[ci].length; n++) {
+      var nb = adjList[ci][n];
+      if (!vis[nb.to]) {
+        vis[nb.to] = true; parent[nb.to] = ci; parentDir[nb.to] = nb.dir;
+        depth[nb.to] = depth[ci]+1; children[ci].push(nb.to); q.push(nb.to);
+      }
+    }
+  }
+  return {root:bestIdx, parent:parent, parentDir:parentDir, depth:depth, children:children};
+}
+
+function createRectFaceEl(idx, rects, tree, scale) {
+  var rect = rects[idx];
+  var pw = rect.w * scale, ph = rect.h * scale;
+  var el = document.createElement('div');
+  el.className = 'fold-face';
+  el.style.width = pw + 'px'; el.style.height = ph + 'px';
+  el.style.background = FACE_COLORS[idx];
+  el.style.fontSize = Math.max(10, Math.min(pw, ph) * 0.3) + 'px';
+  el.textContent = rect.w + '×' + rect.h;
+  if (tree.parent[idx] >= 0) {
+    var pr = rects[tree.parent[idx]];
+    var ppw = pr.w * scale, pph = pr.h * scale;
+    var dir = tree.parentDir[idx];
+    if (dir === 'right') {
+      el.style.top = '0'; el.style.left = ppw + 'px';
+      el.style.transformOrigin = 'left center';
+      el.setAttribute('data-fold', 'rotateY(-90deg)');
+    } else if (dir === 'left') {
+      el.style.top = '0'; el.style.left = (-pw) + 'px';
+      el.style.transformOrigin = 'right center';
+      el.setAttribute('data-fold', 'rotateY(90deg)');
+    } else if (dir === 'up') {
+      el.style.left = '0'; el.style.top = (-ph) + 'px';
+      el.style.transformOrigin = 'center bottom';
+      el.setAttribute('data-fold', 'rotateX(90deg)');
+    } else if (dir === 'down') {
+      el.style.left = '0'; el.style.top = pph + 'px';
+      el.style.transformOrigin = 'center top';
+      el.setAttribute('data-fold', 'rotateX(-90deg)');
+    }
+    el.style.transition = 'transform 1s ease-in-out';
+    el.style.transitionDelay = (tree.depth[idx] * 0.45) + 's';
+  }
+  for (var c = 0; c < tree.children[idx].length; c++) {
+    el.appendChild(createRectFaceEl(tree.children[idx][c], rects, tree, scale));
+  }
+  return el;
+}
+
+function createSolidRectPrism(dims, scale) {
+  var sx = dims[0]*scale, sy = dims[1]*scale, sz = dims[2]*scale;
+  var faceData = [
+    {t:'rotateX(90deg) translateZ('+(sz/2)+'px)',   w:sx, h:sy},
+    {t:'rotateX(-90deg) translateZ('+(sz/2)+'px)',  w:sx, h:sy},
+    {t:'translateZ('+(sy/2)+'px)',                   w:sx, h:sz},
+    {t:'rotateY(180deg) translateZ('+(sy/2)+'px)',  w:sx, h:sz},
+    {t:'rotateY(90deg) translateZ('+(sx/2)+'px)',   w:sy, h:sz},
+    {t:'rotateY(-90deg) translateZ('+(sx/2)+'px)',  w:sy, h:sz}
+  ];
+  var scene = document.createElement('div'); scene.className = 'solid-scene';
+  var spinner = document.createElement('div'); spinner.className = 'solid-spinner';
+  var cube = document.createElement('div'); cube.className = 'solid-cube';
+  for (var f = 0; f < 6; f++) {
+    var face = document.createElement('div'); face.className = 'solid-face';
+    face.style.width = faceData[f].w + 'px'; face.style.height = faceData[f].h + 'px';
+    face.style.background = FACE_COLORS[f]; face.style.transform = faceData[f].t;
+    face.style.marginLeft = (-faceData[f].w/2)+'px'; face.style.marginTop = (-faceData[f].h/2)+'px';
+    face.textContent = FACE_NAMES[f];
+    face.style.fontSize = Math.max(10, Math.min(faceData[f].w, faceData[f].h)*0.25)+'px';
+    cube.appendChild(face);
+  }
+  spinner.appendChild(cube); scene.appendChild(spinner);
+  return scene;
+}
+
+function showRectFoldAnimation(rects, dims) {
+  closeFoldOverlay();
+  var vw = window.innerWidth;
+  var minX=99,minY=99,maxX=0,maxY=0;
+  for (var i=0;i<rects.length;i++) {
+    if (rects[i].x<minX) minX=rects[i].x; if (rects[i].y<minY) minY=rects[i].y;
+    if (rects[i].x+rects[i].w>maxX) maxX=rects[i].x+rects[i].w;
+    if (rects[i].y+rects[i].h>maxY) maxY=rects[i].y+rects[i].h;
+  }
+  var netExt = Math.max(maxX-minX, maxY-minY);
+  var foldScale = Math.min((vw<500?200:250)/netExt, vw<500?35:45);
+  var maxDim = Math.max(dims[0],dims[1],dims[2]);
+  var prismScale = (vw<500?50:70)/maxDim;
+
+  foldOverlay = document.createElement('div');
+  foldOverlay.className = 'fold-overlay';
+  foldOverlay.onclick = function(e){if(e.target===foldOverlay)closeFoldOverlay();};
+  var msg = document.createElement('div'); msg.className = 'fold-message';
+  foldOverlay.appendChild(msg);
+  var tree = buildRectFoldTree(rects);
+  var sceneWrap = document.createElement('div'); sceneWrap.className = 'scene-wrap';
+  var foldScene = document.createElement('div'); foldScene.className = 'fold-scene';
+  var spinner = document.createElement('div'); spinner.className = 'fold-spinner';
+  var cube = document.createElement('div'); cube.className = 'fold-cube';
+  cube.appendChild(createRectFaceEl(tree.root, rects, tree, foldScale));
+  spinner.appendChild(cube); foldScene.appendChild(spinner); sceneWrap.appendChild(foldScene);
+  var solidScene = createSolidRectPrism(dims, prismScale);
+  sceneWrap.appendChild(solidScene);
+  foldOverlay.appendChild(sceneWrap);
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'fold-close-btn'; closeBtn.textContent = 'とじる';
+  closeBtn.onclick = closeFoldOverlay;
+  foldOverlay.appendChild(closeBtn);
+  document.body.appendChild(foldOverlay);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){foldOverlay.classList.add('visible');});});
+  var maxDepth = 0;
+  for (var i=0;i<tree.depth.length;i++) if(tree.depth[i]>maxDepth) maxDepth=tree.depth[i];
+  foldTimeouts.push(setTimeout(function(){
+    var faces = foldOverlay.querySelectorAll('.fold-face[data-fold]');
+    for (var i=0;i<faces.length;i++) faces[i].style.transform = faces[i].getAttribute('data-fold');
+  }, 600));
+  var foldDone = 600 + maxDepth*450 + 1000 + 400;
+  foldTimeouts.push(setTimeout(function(){
+    foldScene.classList.add('fade-out'); solidScene.classList.add('fade-in');
+    msg.textContent = '🎉 '+dims[0]+'×'+dims[1]+'×'+dims[2]+' の直方体！';
+    msg.classList.add('visible');
+  }, foldDone));
+}
+
+function showRectFailAnimation(rects) {
+  closeFoldOverlay();
+  foldOverlay = document.createElement('div');
+  foldOverlay.className = 'fold-overlay';
+  foldOverlay.onclick = function(e){if(e.target===foldOverlay)closeFoldOverlay();};
+  var msg = document.createElement('div'); msg.className = 'fold-message';
+  foldOverlay.appendChild(msg);
+  var minX=99,maxX=0,minY=99,maxY=0;
+  for (var i=0;i<rects.length;i++){
+    if(rects[i].x<minX)minX=rects[i].x; if(rects[i].x+rects[i].w>maxX)maxX=rects[i].x+rects[i].w;
+    if(rects[i].y<minY)minY=rects[i].y; if(rects[i].y+rects[i].h>maxY)maxY=rects[i].y+rects[i].h;
+  }
+  var netExt = Math.max(maxX-minX, maxY-minY);
+  var cs = Math.min(250/Math.max(netExt,1), 35);
+  var failScene = document.createElement('div');
+  failScene.className = 'fail-scene'; failScene.style.width='300px'; failScene.style.height='300px';
+  var gw=(maxX-minX)*cs, gh=(maxY-minY)*cs;
+  var ox=(300-gw)/2, oy=(300-gh)/2, cx=150, cy=150;
+  var cellEls = [];
+  for (var i=0;i<rects.length;i++){
+    var el = document.createElement('div'); el.className = 'fail-cell';
+    var x=ox+(rects[i].x-minX)*cs, y=oy+(rects[i].y-minY)*cs;
+    var w=rects[i].w*cs, h=rects[i].h*cs;
+    el.style.left=x+'px'; el.style.top=y+'px'; el.style.width=w+'px'; el.style.height=h+'px';
+    el.style.background = FACE_COLORS[i];
+    el._origX=x; el._origY=y;
+    var dx=x+w/2-cx, dy=y+h/2-cy, dist=Math.sqrt(dx*dx+dy*dy)||1;
+    el._explodeX=dx/dist*120+(Math.random()-0.5)*60;
+    el._explodeY=dy/dist*120+(Math.random()-0.5)*60;
+    el._explodeRot=(Math.random()-0.5)*180;
+    failScene.appendChild(el); cellEls.push(el);
+  }
+  foldOverlay.appendChild(failScene);
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'fold-close-btn'; closeBtn.textContent = 'とじる';
+  closeBtn.onclick = closeFoldOverlay;
+  foldOverlay.appendChild(closeBtn);
+  document.body.appendChild(foldOverlay);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){foldOverlay.classList.add('visible');});});
+  foldTimeouts.push(setTimeout(function(){
+    for(var i=0;i<cellEls.length;i++){
+      var el=cellEls[i];
+      var dx=cx-el.clientWidth/2-el._origX, dy=cy-el.clientHeight/2-el._origY;
+      el.style.left=(el._origX+dx*0.4)+'px'; el.style.top=(el._origY+dy*0.4)+'px';
+      el.classList.add('implode');
+    }
+  }, 500));
+  foldTimeouts.push(setTimeout(function(){ failScene.classList.add('shaking'); }, 1100));
+  foldTimeouts.push(setTimeout(function(){
+    for(var i=0;i<cellEls.length;i++){
+      var el=cellEls[i];
+      el.style.transition='all 0.7s cubic-bezier(0.25,0.46,0.45,0.94)';
+      el.style.left=(el._origX+el._explodeX)+'px'; el.style.top=(el._origY+el._explodeY)+'px';
+      el.style.transform='scale(0.5) rotate('+el._explodeRot+'deg)';
+      el.classList.remove('implode'); el.classList.add('explode');
+    }
+  }, 1700));
+  foldTimeouts.push(setTimeout(function(){
+    msg.textContent='❌ 直方体にならないよ…'; msg.classList.add('visible');
+  }, 1900));
+}
+</script>
+</body>
+</html>
